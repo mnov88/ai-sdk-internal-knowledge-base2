@@ -1,8 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { desc, eq, inArray } from "drizzle-orm";
 import postgres from "postgres";
-import { genSaltSync, hashSync } from "bcrypt-ts";
-import { chat, chunk, user } from "@/schema";
+import { chat, chunk, usersSync } from "@/schema";
 
 // Optionally, if not using email/pass login, you can
 // use the Drizzle adapter for Auth.js / NextAuth
@@ -11,24 +10,17 @@ let client = postgres(`${process.env.POSTGRES_URL!}?sslmode=require`);
 let db = drizzle(client);
 
 export async function getUser(email: string) {
-  return await db.select().from(user).where(eq(user.email, email));
-}
-
-export async function createUser(email: string, password: string) {
-  let salt = genSaltSync(10);
-  let hash = hashSync(password, salt);
-
-  return await db.insert(user).values({ email, password: hash });
+  return await db.select().from(usersSync).where(eq(usersSync.email, email));
 }
 
 export async function createMessage({
   id,
   messages,
-  author,
+  authorId,
 }: {
   id: string;
   messages: any;
-  author: string;
+  authorId: string;
 }) {
   const selectedChats = await db.select().from(chat).where(eq(chat.id, id));
 
@@ -45,15 +37,15 @@ export async function createMessage({
     id,
     createdAt: new Date(),
     messages: JSON.stringify(messages),
-    author,
+    authorId,
   });
 }
 
-export async function getChatsByUser({ email }: { email: string }) {
+export async function getChatsByUser({ userId }: { userId: string }) {
   return await db
     .select()
     .from(chat)
-    .where(eq(chat.author, email))
+    .where(eq(chat.authorId, userId))
     .orderBy(desc(chat.createdAt));
 }
 

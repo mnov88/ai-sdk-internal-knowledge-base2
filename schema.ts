@@ -2,6 +2,7 @@ import { Message } from "ai";
 import { InferSelectModel } from "drizzle-orm";
 import {
   pgTable,
+  pgSchema,
   varchar,
   text,
   real,
@@ -9,18 +10,25 @@ import {
   json,
 } from "drizzle-orm/pg-core";
 
-export const user = pgTable("User", {
-  email: varchar("email", { length: 64 }).primaryKey().notNull(),
-  password: varchar("password", { length: 64 }),
+export const neonAuthSchema = pgSchema("neon_auth");
+
+export const usersSync = neonAuthSchema.table("users_sync", {
+  id: text("id").primaryKey().notNull(),
+  email: varchar("email").notNull(),
+  name: text("name"),
+  raw_json: json("raw_json"),
+  created_at: timestamp("created_at").notNull(),
+  updated_at: timestamp("updated_at"),
+  deleted_at: timestamp("deleted_at"),
 });
 
 export const chat = pgTable("Chat", {
   id: text("id").primaryKey().notNull(),
   createdAt: timestamp("createdAt").notNull(),
   messages: json("messages").notNull(),
-  author: varchar("author", { length: 64 })
+  authorId: text("authorId")
     .notNull()
-    .references(() => user.email),
+    .references(() => usersSync.id),
 });
 
 export const chunk = pgTable("Chunk", {

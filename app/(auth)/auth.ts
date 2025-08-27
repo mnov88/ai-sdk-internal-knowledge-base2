@@ -1,7 +1,4 @@
 import NextAuth from "next-auth";
-import Credentials from "next-auth/providers/credentials";
-import { compare } from "bcrypt-ts";
-import { getUser } from "@/app/db";
 import { authConfig } from "./auth.config";
 
 export const {
@@ -12,13 +9,16 @@ export const {
 } = NextAuth({
   ...authConfig,
   providers: [
-    Credentials({
-      async authorize({ email, password }: any) {
-        let user = await getUser(email);
-        if (user.length === 0) return null;
-        let passwordsMatch = await compare(password, user[0].password!);
-        if (passwordsMatch) return user[0] as any;
-      },
-    }),
+    // Credentials provider removed, Neon Auth provider should be configured here
+    // or via environment variables, depending on the Neon Auth setup.
   ],
+  callbacks: {
+    ...authConfig.callbacks,
+    async session({ session, token }) {
+      if (token?.sub && session.user) {
+        session.user.id = token.sub;
+      }
+      return session;
+    },
+  },
 });
